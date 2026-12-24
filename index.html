@@ -443,12 +443,10 @@ async function presenta(i) {
   giro++; anim.clear(); zitto(); const g = giro; S = null; occupato = true; svuota(); visCil(false); mondo.visible = false; festa.visible = false; spia.visible = false; barra.style.display = 'none'; bStop.style.display = ''; stiva.visible = true; inquadra(0); salutoT0 = performance.now();
   try {
     muovi(3200, inquadra).catch(() => {}); await dormi(500);
+    const b = el('intro-bub', '', SP_PIRATA); parlaPirata = true;
+    try { await voce(SP_PIRATA); } finally { if (g === giro) parlaPirata = false; }
+    await dormi(700); b.remove();
     if (i === 0) await intro(g);
-    else {
-      const b = el('intro-bub', '', SP_PIRATA); parlaPirata = true;
-      try { await voce(SP_PIRATA); } finally { if (g === giro) parlaPirata = false; }
-      await dormi(700); b.remove();
-    }
   } catch (e) { if (e !== STOP_) throw e; return; }
   if (g === giro) avvia(i);
 }

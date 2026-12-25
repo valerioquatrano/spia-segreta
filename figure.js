@@ -18,7 +18,7 @@ window.FIGURE = (() => {
   const anello = (g, r, t, c, x, y, z, rx, ry, rz, arco = Math.PI * 2) => pz(g, new T.TorusGeometry(r, t, 10, 30, arco), c, x, y, z, rx, ry, rz);
   function piatta(g, punti, c, sp = .35, buco) {
     const s = new T.Shape(); punti.forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); s.closePath();
-    if (buco) for (const b of buco) { const h = new T.Path(); h.absarc(b[0], b[1], b[2], 0, 7); s.holes.push(h); }
+    if (buco) for (const b of buco) { const h = new T.Path(); h.absarc(b[0], b[1], b[2], 0, Math.PI * 2, true); s.holes.push(h); }
     const geo = new T.ExtrudeGeometry(s, { depth: sp, bevelEnabled: true, bevelSize: .06, bevelThickness: .06, bevelSegments: 2 }); geo.translate(0, 0, -sp / 2);
     return pz(g, geo, c);
   }
@@ -42,7 +42,7 @@ window.FIGURE = (() => {
     vortice(g) { const p = []; for (let i = 0; i <= 90; i++) { const t = i / 90 * 15, r = .12 + i / 90 * 1.05; p.push(new T.Vector3(Math.cos(t) * r, Math.sin(t) * r, 0)); } pz(g, new T.TubeGeometry(new T.CatmullRomCurve3(p), 200, .13, 8), BLU); },
     isola(g) { const a = M('patch-sand-foliage'); g.add(a); const p = M('palm-detailed-straight'); p.position.y = .1; p.scale.multiplyScalar(1.1); g.add(p); },
     ghiaccio(g) { const c = (r, x, y, z, a) => { const m = pz(g, new T.OctahedronGeometry(r), 0xa9e4ff, x, y, z, 0, a, a / 3); m.scale.y = 1.55; m.material.flatShading = true; }; c(.75, 0, .2, 0, .4); c(.45, -.75, -.3, .2, 1.1); c(.5, .75, -.25, .1, -.5); box(g, 2.3, .22, 1, 0xdff5ff, 0, -1, 0); },
-    maschera(g) { piatta(g, [[-1.3, .35], [-.7, .72], [0, .42], [.7, .72], [1.3, .35], [1.05, -.4], [.45, -.55], [0, -.15], [-.45, -.55], [-1.05, -.4]], 0xff4fa0, .25, [[-.56, .1, .26], [.56, .1, .26]]); cono(g, .2, .9, VIOLA, 1.2, .85, 0, 0, 0, -.5); },
+    maschera(g) { piatta(g, [[-1.3, .35], [-.7, .72], [0, .42], [.7, .72], [1.3, .35], [1.05, -.4], [.45, -.55], [0, -.15], [-.45, -.55], [-1.05, -.4]], 0xff4fa0, .25, [[-.56, .1, .26], [.56, .1, .26]]); },
     teschio(g) { palla(g, .85, BIANCO, 0, .2, 0); box(g, .9, .55, .9, BIANCO, 0, -.58, 0); palla(g, .24, SCURO, -.33, .12, .72); palla(g, .24, SCURO, .33, .12, .72); cono(g, .12, .2, SCURO, 0, -.22, .86, 0, 0, Math.PI, 3); for (const x of [-.22, 0, .22]) box(g, .05, .32, .06, SCURO, x, -.68, .46); },
     nave(g) { g.add(M('ship-pirate-medium')); },
     faro(g) { cil(g, .42, .62, .55, ROSSO, 0, -.9, 0); cil(g, .34, .42, .55, BIANCO, 0, -.35, 0); cil(g, .28, .34, .55, ROSSO, 0, .2, 0); cil(g, .3, .3, .38, GIALLO, 0, .68, 0); cono(g, .45, .42, SCURO, 0, 1.08, 0); box(g, 1.6, .2, 1.2, GRIGIO, 0, -1.27, 0); },

@@ -37,7 +37,7 @@ span.vola:not(.sig){font-size:64px;color:#1c1420;-webkit-text-stroke:8px #fff;pa
 .dito{position:absolute;width:74px;height:104px;pointer-events:none;transition:left .6s,top .6s;z-index:9}
 .intro-bub{position:absolute;left:800px;bottom:14px;transform:translateX(-50%);width:max-content;max-width:1500px;white-space:nowrap;background:#fff;color:#1b1b1b;border:6px solid #1b1b1b;border-radius:30px;padding:14px 32px;font:900 34px/1.25 "Segoe UI",sans-serif;text-align:center;box-shadow:0 8px 0 #1b1b1b}
 .casella{display:flex;align-items:center;justify-content:center;width:84px;height:84px;border-radius:18px;background:#fff7e6;border:5px dashed #7a4a1e}
-.casella img{width:66px;height:66px}.casella.ora{border-style:solid;border-color:#ffc21a;box-shadow:0 0 18px 8px rgba(255,220,0,.85)}
+.casella img{width:66px;height:66px}.casella img.ombra{filter:grayscale(1);opacity:.45}.casella.ora{border-style:solid;border-color:#ffc21a;box-shadow:0 0 18px 8px rgba(255,220,0,.85)}
 .tocca{animation:luce .9s infinite}
 .biglietto>span{border-radius:12px;outline:5px solid transparent}.biglietto>span.fatto{outline-color:#178a3a}.biglietto>span.ora{outline:6px solid #ffc21a;animation:invita .8s infinite alternate}
 .invita{animation:invita .8s infinite alternate}@keyframes invita{to{box-shadow:0 0 24px 14px rgba(255,220,0,.9)}}
@@ -582,10 +582,12 @@ function pow(t, v, camera = cam) { const [x, y] = schermo(v, camera); const p = 
 /* messaggio scritto finora (pergamena in alto a sinistra) */
 const FRECCE4 = '<svg width="66" height="66" viewBox="0 0 66 66"><path d="M33 2 45 16H38V28H50V21L64 33 50 45V38H38V50H45L33 64 21 50H28V38H16V45L2 33 16 21V28H28V16H21Z" fill="#22b24c" stroke="#1c1420" stroke-width="3" stroke-linejoin="round"/></svg>';
 /* casella ancora vuota: un disegno dice che cosa si tocca (nave, freccia, meta, disegno) */
-function casella(m, ora) { const d = m === 'N' ? `<img src="${FOTO.nave}">` : m === 'F' ? FRECCE4 : m === 'M' ? `<img src="${FOTO.relitto}">` : m ? `<img src="${FOTO[m]}">` : '<span class="sig p">?</span>'; return `<span class="casella${ora ? ' ora' : ''}">${d}</span>`; }
+function casella(m, ora, ombra) { const d = ombra ? `<img class="ombra" src="${FOTO[ombra]}">` : m === 'N' ? `<img src="${FOTO.nave}">` : m === 'F' ? FRECCE4 : m === 'M' ? `<img src="${FOTO.relitto}">` : m ? `<img src="${FOTO[m]}">` : '<span class="sig p">?</span>'; return `<span class="casella${ora ? ' ora' : ''}">${d}</span>`; }
 function pergamena(coppie, quante, letto) {
   ui.querySelectorAll('.perg').forEach(e => e.remove()); if (!quante) return;
-  const parti = []; for (let i = 0; i < quante; i++) { const c = coppie[i]; parti.push(c ? `<span>${c[0] + 1}</span><span class="sig p">${SEGNI[c[1]]}</span>` : casella(S?.fase?.msg[i], i === coppie.length)); }
+  /* ombra di ciò che era stato scelto prima del rinvio: resta finché il bambino rifà le stesse scelte */
+  const om = S?.ombra && coppie.every((x, j) => window.FIGURE.tabella[x[0]][x[1]] === S.ombra[j]) ? S.ombra : null;
+  const parti = []; for (let i = 0; i < quante; i++) { const c = coppie[i]; parti.push(c ? `<span>${c[0] + 1}</span><span class="sig p">${SEGNI[c[1]]}</span>` : casella(S?.fase?.msg[i], i === coppie.length, om?.[i])); }
   el('perg' + (letto ? ' letta' : ''), letto ? 'left:1470px;top:760px;background:#fff;transform:translateX(-50%) scale(1.1)' : 'left:110px;top:16px', parti.join(''));
 }
 
@@ -727,6 +729,7 @@ async function chiaveVecchia(n) {
   const cima = new THREE.Box3().setFromObject(n.g), [qx, qy] = schermo(V((cima.min.x + cima.max.x) / 2, cima.max.y, (cima.min.z + cima.max.z) / 2)), q_ = el('pow', `left:${qx}px;top:${Math.max(255, qy - 48)}px`, '?', sopra); setTimeout(() => q_.remove(), 1100);
   await di(DICI.s6no); if (stradaGr) stradaGr.visible = true;
   const foglio = el('carta chiavi', 'left:1495px;top:560px;width:200px;height:266px', CHIAVI); await di(DICI.rimanda); await dormi(700); foglio.remove();
+  if (S.liv === 4) S.ombra = S.coppie.map(x => window.FIGURE.tabella[x[0]][x[1]]); /* sfida 5 */
   S.i -= S.fase.msg.length; S.coppie = []; S.via = []; S.nave = null; S.pos = null; fin.forEach(b => b.classList.remove('scelta')); pergamena([], 0);
   await passoNuovo(S.liv === 4 ? 's5b' : S.liv === 6 ? undefined : S.d.dici[0]); /* stessa frase di prima: dice cosa rifare */
 }
@@ -734,6 +737,7 @@ async function chiaveVecchia(n) {
 async function obbedisci() {
   const f = S.fase, n = S.nave || nomiNavi()[0];
   if (!S.demo && !S.chiaveNuova && [0, 1, 2, 3, 4, 6].includes(S.liv)) return chiaveVecchia(n); /* sfide 1-5 e 7: il primo ordine parte con la chiave di prima */
+  S.ombra = null;
   await dettoBravo(); frase(''); ui.querySelectorAll('.nome-nave').forEach(e => e.remove()); await capitano('ordine', n);
   const meta = metaDi(n), via = S.via.length ? S.via : strada(n.cella, meta);
   if (f.tappe) {

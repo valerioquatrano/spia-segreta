@@ -143,7 +143,8 @@ function avviaAudio() {
   fetch('suoni/indice.json').then(r => r.ok ? r.json() : {}).then(j => { SUONI = j; giraSuono('mare', gMus); giraSuono('musica', gMus); }).catch(() => {});
 }
 async function giraSuono(n, g) { if (!SUONI[n]) return; const b = await carica('suoni/' + SUONI[n]); if (!b) return; const s = AC.createBufferSource(); s.buffer = b; s.loop = true; s.connect(g); s.start(); }
-async function fx(n) { if (!AC || !SUONI[n]) return; const b = await carica('suoni/' + SUONI[n]); if (!b) return; const s = AC.createBufferSource(); s.buffer = b; s.connect(gFx); s.start(); }
+var volBotto = 1; /* Valerio 27/12/2026: i cannoni coprivano la frase */
+async function fx(n) { if (!AC || !SUONI[n]) return; const b = await carica('suoni/' + SUONI[n]); if (!b) return; const s = AC.createBufferSource(); s.buffer = b; let esce = gFx; if (volBotto < 1 && (n === 'botto' || n === 'splash')) { esce = AC.createGain(); esce.gain.value = volBotto; esce.connect(gFx); } s.connect(esce); s.start(); }
 function zitto() { voceAn = null; if (voceOra) { try { voceOra.stop(); } catch (e) {} voceOra = null; } }
 async function voce(testo) {
   zitto(); const f = VOCEG[testo], g = giro; let b = null;
@@ -594,7 +595,7 @@ disegna = function (t) {
   segui.fn?.(); ccam.lookAt(mira); if (scossa > .01) { ccam.position.x += (Math.random() - .5) * scossa; ccam.position.y += (Math.random() - .5) * scossa; scossa *= .9; } renderer.render(citta, ccam);
 };
 citta.add(fxG); /* spruzzi e assi degli schianti vanno in questa scena */
-function sgombra() { for (const n of naviE) { n.g.visible = false; n.piega = n.prua = n.giu = 0; n.rollio = 1; } capo.g.removeFromParent(); scogli.visible = cartelli.visible = ghiacci.visible = barchino.visible = false; for (const g of Object.values(cose)) g.visible = false; for (const p of palle) p.visible = false; marinai.forEach((a, i) => { barchino.add(a.g); a.g.position.set(0, .42, i ? -.62 : .62); a.g.rotation.set(0, 0, 0); a.mossa("idle", 1); mani[i] = 0; }); for (const [m, c, e] of tinteN) { m.color.copy(c); m.emissive.copy(e); } copre = 0; eroe.g.visible = false; inMano = null; guardo.gira = .55; guardo.luce = acceso ? 1 : 0; senzaFascio = false; guardo.giu = 26; fxG.clear(); segui.fn = null; scossa = 0; }
+function sgombra() { volBotto = 1; for (const n of naviE) { n.g.visible = false; n.piega = n.prua = n.giu = 0; n.rollio = 1; } capo.g.removeFromParent(); scogli.visible = cartelli.visible = ghiacci.visible = barchino.visible = false; for (const g of Object.values(cose)) g.visible = false; for (const p of palle) p.visible = false; marinai.forEach((a, i) => { barchino.add(a.g); a.g.position.set(0, .42, i ? -.62 : .62); a.g.rotation.set(0, 0, 0); a.mossa("idle", 1); mani[i] = 0; }); for (const [m, c, e] of tinteN) { m.color.copy(c); m.emissive.copy(e); } copre = 0; eroe.g.visible = false; inMano = null; guardo.gira = .55; guardo.luce = acceso ? 1 : 0; senzaFascio = false; guardo.giu = 26; fxG.clear(); segui.fn = null; scossa = 0; }
 function mettiNave(n, x, z, ry) { n.g.visible = true; n.g.position.set(x, -.35, z); n.g.rotation.y = ry; n.prima.copy(n.g.position); }
 
 /* ---------- introduzione ---------- */
@@ -793,7 +794,7 @@ const SCENE = {
   /* la nave entra di nascosto, ma il forte la aspetta */
   nave: async () => {
     await insieme(narra('a-1'), rotta(P1, [[5, 34], [6.5, 27], [8.5, 21]], 3900, dritto), ripresa(3900, [[-8, 8, 51], [6.5, 1.2, 20]], [[-5, 6.4, 43], [8, 1.2, 18]]));
-    await stacco(() => { faseE = 'nave-cannoni'; dida(''); mettiNave(P1, 8.5, 21, Math.PI); ccam.position.set(34, 11, 23); mira.set(14, 2, 13); });
+    await stacco(() => { faseE = 'nave-cannoni'; volBotto = .2; dida(''); mettiNave(P1, 8.5, 21, Math.PI); ccam.position.set(34, 11, 23); mira.set(14, 2, 13); });
     await insieme(narra('a-2'), ripresa(3900, [[34, 11, 23], [14, 2, 13]], [[32, 12, 28], [12, 1.6, 15]]), (async () => { await dormi(700); await cannonata(0, 0, V(5, .4, 17.4)); await cannonata(1, 2, V(12.4, .4, 19)); })());
     await stacco(() => { faseE = 'nave-scappa'; dida(''); ccam.position.set(-2, 6.4, 37); mira.set(8.6, 2.2, 20); });
     const colpo = (async () => { await cannonata(2, 1, V(8.9, 2.5, 20.6)); scossa = .5; await insieme(muovi(500, k => { P1.piega = .22 * Math.sin(k * Math.PI); }), dormi(300)); await rotta(P1, [[8.5, 21], [8.2, 18.6], [10.8, 17.6], [13.2, 20.6], [13, 28], [15, 40]], 4600, k => k * k * (1.6 - .6 * k)); })();

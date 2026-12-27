@@ -655,14 +655,16 @@ const MESSAGGI = [
 ];
 let foglio, chiEl, testoEl, tab, pronti = false, buchi = [];
 /* FRECCIA «tocca adesso» (Valerio 27/12/2026: «clicca e non succede niente… fai capire che adesso è il momento»): c'e' solo quando i segni rispondono al tocco */
-{ const st = document.createElement('style'); st.textContent = '#ui .adesso{position:absolute;left:730px;width:140px;pointer-events:none;z-index:25;animation:adesso .55s ease-in-out infinite alternate}@keyframes adesso{to{transform:translateY(34px)}}'; document.head.append(st); }
+{ const st = document.createElement('style'); st.textContent = '#ui .area-tocca{position:absolute;pointer-events:none;border:12px solid #ffc41a;border-radius:36px;background:rgba(255,196,26,.28);box-shadow:0 0 30px 10px rgba(255,205,40,.85);animation:area .6s ease-in-out infinite alternate}@keyframes area{to{box-shadow:0 0 54px 24px rgba(255,215,60,1)}}#ui .adesso{position:absolute;left:730px;width:140px;pointer-events:none;z-index:25;animation:adesso .55s ease-in-out infinite alternate}@keyframes adesso{to{transform:translateY(34px)}}'; document.head.append(st); }
 let freccia = null;
 setInterval(() => {
   const mostra = pronti && faseE !== 'dimostra' && tab && tab.isConnected && !tab.classList.contains('giu') && tab.firstElementChild;
-  if (!mostra) { if (freccia) freccia.remove(); freccia = null; return; }
+  if (!mostra) { if (freccia) freccia.remove(); ui.querySelectorAll('.area-tocca').forEach(e => e.remove()); freccia = null; return; }
   if (freccia && freccia.isConnected) return;
   freccia = el('adesso', '', '<svg viewBox="0 0 140 180" width="140" height="180"><path d="M46 8h48v86h38L70 170 8 94h38z" fill="#ffc41a" stroke="#1c1420" stroke-width="10" stroke-linejoin="round"/></svg>');
-  const k = ui.getBoundingClientRect().width / 1600; freccia.style.top = (tab.getBoundingClientRect().top - ui.getBoundingClientRect().top) / k - 222 + 'px';
+  const k = ui.getBoundingClientRect().width / 1600; const u = ui.getBoundingClientRect(), r = [...tab.children].map(e => e.getBoundingClientRect()), x0 = (Math.min(...r.map(q => q.left)) - u.left) / k - 28, y0 = (Math.min(...r.map(q => q.top)) - u.top) / k - 26;
+  el('area-tocca', `left:${x0}px;top:${y0}px;width:${(Math.max(...r.map(q => q.right)) - u.left) / k + 16 - x0}px;height:${(Math.max(...r.map(q => q.bottom)) - u.top) / k + 24 - y0}px`, '', ui);
+  freccia.style.top = y0 - 208 + 'px';
 }, 100);
 function testata(img, scritta, no) { chiEl.className = 'chi' + (no ? ' no' : ''); chiEl.innerHTML = (img ? `<img src="${FOTO[img]}">` : '') + `<span>${scritta}</span>`; }
 const consegna = () => testata(msg.m.img, T[msg.m.dopo]); /* al turno del bambino resta scritto che cosa toccare */

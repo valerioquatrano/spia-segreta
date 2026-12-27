@@ -441,7 +441,17 @@ function studente(alto, { cappello = true, zaino = true, cuffie = false } = {}) 
 const eroe = studente(1.15); citta.add(eroe.g);
 /* quello che lo studente ha in mano segue la mano: 'chiave' = braccio di lato, 'mappa' = tutte e due le mani davanti */
 let inMano = null; const manoE = (n, s) => eroe.osso(n).localToWorld(V(s * .27, 0, .02));
-eroe.dopo = () => { if (!inMano) return; const br = (n, s, v) => eroe.osso(n).quaternion.setFromUnitVectors(V(s, 0, 0), v.normalize()); if (inMano === 'chiave') br('arm-right', -1, V(-1, .12, .45)); else { br('arm-right', -1, V(-.3, -.1, 1)); br('arm-left', 1, V(.3, -.1, 1)); } eroe.g.updateMatrixWorld(true); };
+let china = 0, tubo = .095;
+const rotolo = (k, y) => { const m = mappa3.userData.m; m.updateWorldMatrix(true, false); return m.localToWorld(V(-1.15 / 2 + k * 1.15 / 2, y, tubo)); };
+let rotK = 0;
+eroe.dopo = () => { for (const n of ['arm-right', 'arm-left']) eroe.osso(n).scale.x = 1;
+  if (!inMano) return;
+  if (inMano === 'mappa' && mappa3.visible) {
+    const busto = eroe.osso('torso'); busto.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), china)); eroe.g.updateMatrixWorld(true);
+    const pt = [rotolo(rotK, .2), rotolo(rotK, -.2)], sp = eroe.osso('arm-right').getWorldPosition(V(0, 0, 0)); pt.sort((a, b) => a.distanceTo(sp) - b.distanceTo(sp));
+    ['arm-right', 'arm-left'].forEach((n, i) => { const br = eroe.osso(n), s = i ? 1 : -1, d = br.parent.worldToLocal(pt[i].clone()).sub(br.position); br.quaternion.setFromUnitVectors(V(s, 0, 0), d.clone().normalize()); br.scale.x = d.length() / .27; });
+    eroe.g.updateMatrixWorld(true); return;
+  } const br = (n, s, v) => eroe.osso(n).quaternion.setFromUnitVectors(V(s, 0, 0), v.normalize()); if (inMano === 'chiave') br('arm-right', -1, V(-1, .12, .45)); else { br('arm-right', -1, V(-.3, -.1, 1)); br('arm-left', 1, V(.3, -.1, 1)); } eroe.g.updateMatrixWorld(true); };
 eroe.g.position.set(-9, .8, -1.7); eroe.g.visible = false; eroe.mossa('idle');
 const gente = [['character-female-b', -12, -2.2, .5], ['character-male-a', -10.8, -2, -.9], ['character-female-d', 7, -2.5, .3], ['character-male-e', 10.6, -2.4, .2]].map(([n, x, z, r], i) => { const a = veste(attore(n, 1.2), .02); a.g.position.set(x, .8, z); a.g.rotation.y = r; a.mossa('idle', .8 + i * .1); citta.add(a.g); return a; });
 /* capitano pirata sul ponte: guarda il faro e si copre gli occhi */
@@ -551,9 +561,9 @@ const vetrina = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.2), new THREE.Mesh
 function arrotola(k) {
   const m = mappa3.userData.m, p = m.geometry.attributes.position, c = m.geometry.attributes.color, da = m.userData.piatto, W = 1.15, steso = W * (1 - k);
   for (let i = 0; i < p.count; i++) {
-    const d = da[i * 3] + W / 2; let x = d, z = 0, luce = 1;
+    const d = W / 2 - da[i * 3]; let x = d, z = 0, luce = 1;
     if (d > steso) { const giri = d - steso, a = giri / .075, r = Math.max(.04, .095 - a * .004); x = steso + r * Math.sin(a); z = r * (1 - Math.cos(a)); luce = .78 + .22 * Math.cos(a); }
-    p.setXYZ(i, x - W / 2 + k * W / 2, da[i * 3 + 1], z); c.setXYZ(i, luce, luce, luce);
+    p.setXYZ(i, W / 2 - x - k * W / 2, da[i * 3 + 1], z); c.setXYZ(i, luce, luce, luce);
   }
   p.needsUpdate = c.needsUpdate = true; m.geometry.computeBoundingBox(); m.geometry.computeBoundingSphere();
 }
@@ -605,7 +615,7 @@ disegna = function (t) {
   segui.fn?.(); ccam.lookAt(mira); if (scossa > .01) { ccam.position.x += (Math.random() - .5) * scossa; ccam.position.y += (Math.random() - .5) * scossa; scossa *= .9; } renderer.render(citta, ccam);
 };
 citta.add(fxG); /* spruzzi e assi degli schianti vanno in questa scena */
-function sgombra() { volBotto = 1; for (const n of naviE) { n.g.visible = false; n.piega = n.prua = n.giu = 0; n.rollio = 1; } capo.g.removeFromParent(); scogli.visible = cartelli.visible = ghiacci.visible = barchino.visible = false; for (const g of Object.values(cose)) g.visible = false; for (const p of palle) p.visible = false; marinai.forEach((a, i) => { barchino.add(a.g); a.g.position.set(0, .42, i ? -.62 : .62); a.g.rotation.set(0, 0, 0); a.mossa("idle", 1); mani[i] = 0; }); for (const [m, c, e] of tinteN) { m.color.copy(c); m.emissive.copy(e); } copre = 0; eroe.g.visible = false; inMano = null; guardo.gira = .55; guardo.luce = acceso ? 1 : 0; senzaFascio = false; guardo.giu = 26; fxG.clear(); segui.fn = null; scossa = 0; }
+function sgombra() { volBotto = 1; for (const n of naviE) { n.g.visible = false; n.piega = n.prua = n.giu = 0; n.rollio = 1; } capo.g.removeFromParent(); scogli.visible = cartelli.visible = ghiacci.visible = barchino.visible = false; for (const g of Object.values(cose)) g.visible = false; for (const p of palle) p.visible = false; marinai.forEach((a, i) => { barchino.add(a.g); a.g.position.set(0, .42, i ? -.62 : .62); a.g.rotation.set(0, 0, 0); a.mossa("idle", 1); mani[i] = 0; }); for (const [m, c, e] of tinteN) { m.color.copy(c); m.emissive.copy(e); } copre = 0; lascia(); giungla.visible = false; eroe.g.visible = false; inMano = null; guardo.gira = .55; guardo.luce = acceso ? 1 : 0; senzaFascio = false; guardo.giu = 26; fxG.clear(); segui.fn = null; scossa = 0; }
 function mettiNave(n, x, z, ry) { n.g.visible = true; n.g.position.set(x, -.35, z); n.g.rotation.y = ry; n.prima.copy(n.g.position); }
 
 /* ---------- introduzione ---------- */
@@ -773,21 +783,39 @@ const PRIMA = {
   chiave: () => { faseE = 'chiave-molo'; chiave3.visible = true; chiave3.position.set(.4, .67, 4); chiave3.rotation.set(-Math.PI / 2, 0, .35); segui.fn = null; eroe.g.visible = true; eroe.g.position.set(.4, .8, -2.6); eroe.g.rotation.y = 0; eroe.mossa('idle', 1, 0); guardo.a = -.8; guardo.gira = 0; ccam.position.set(1.9, 3, 9); mira.set(.4, 1.1, 2.4); },
   mappa: () => { faseE = 'mappa-barile'; arrotola(0); mappa3.userData.m.rotation.z = 0; barile3.visible = mappa3.visible = true; barile3.position.set(-4.6, .8, -1.2); barile3.rotation.set(0, 0, 0); mappa3.userData.m.material.map = mappaT; mappa3.userData.m.material.needsUpdate = true; mappa3.position.set(-4.6, .85, -1.12); mappa3.rotation.set(-Math.PI / 2, 0, 0); mappa3.scale.setScalar(1.15); eroe.g.visible = true; eroe.g.position.set(-6.9, .8, -1.2); eroe.g.rotation.y = Math.PI / 2; eroe.mossa('walk', 1, 0); ccam.position.set(-4.7, 3.7, 4.2); mira.set(-4.8, 1.2, -1.2); },
   corda: () => { faseE = 'corda-legano'; corda3.visible = barchino.visible = true; tendi(-.5, 15); barchino.position.set(-1.1, -.12, 16.6); barchino.rotation.y = Math.PI / 2; mani[0] = mani[1] = 0; marinai.forEach(a => { a.g.rotation.y = Math.PI / 2; a.mossa('interact-right', 1.2, 0); }); guardo.a = -.5; guardo.gira = 0; ccam.position.set(-3.8, 4, 25); mira.set(.9, .6, 15); },
-  monete: () => { faseE = 'monete-cassa'; cassa3.visible = timone3.visible = true; cassa3.position.set(-4.6, .8, -1.5); cassa3.rotation.y = 0; coperchio.rotation.x = 0; mucchio.position.y = 0; oroLuce.material.opacity = 0; timone3.position.set(-3.1, 1.45, -1.85); timone3.rotation.set(-.22, -.15, .2); eroe.g.visible = true; eroe.g.position.set(-7.4, .8, -1.2); eroe.g.rotation.y = Math.PI / 2; eroe.mossa('walk', 1.1, 0); ccam.position.set(-4.3, 3, 4.4); mira.set(-4.6, 1.5, -1.5); },
+  monete: () => { faseE = 'monete-cassa'; cassa3.visible = giungla.visible = true; cassa3.position.set(JX - 4.6, .8, -1.5); cassa3.rotation.y = 0; coperchio.rotation.x = 0; mucchio.position.y = 0; oroLuce.material.opacity = 0; eroe.g.visible = true; eroe.g.position.set(JX - 7.4, .8, -1.2); eroe.g.rotation.y = Math.PI / 2; eroe.mossa('walk', 1.1, 0); ccam.position.set(JX - 4.3, 3, 4.4); mira.set(JX - 4.6, 1.5, -1.5); },
   vela: () => { faseE = 'vela-forziere'; forziere3.visible = VELIERO.g.visible = true; vela3.scale.z = .06; mettiNave(VELIERO, 1.2, 8.9, -Math.PI / 2); VELIERO.rollio = .5; suTerra(); porta2(.9); guardo.a = -.8; guardo.gira = 0; ccam.position.set(-7.6, 3.7, 8.8); mira.set(.3, 1.2, 4.6); },
 };
 const lastreVicine = si => { for (const l of lastre) { l.g.position.set(l.x, 0, l.z); if (l.x < 11) l.g.visible = si; } };
 /* i due marinai scendono dalla barca e portano insieme una cosa pesante, uno davanti e uno dietro */
 function suTerra() { marinai.forEach(a => { citta.add(a.g); a.mossa('holding-both', 1, 0); }); }
-function sposta2(p, ry, ogg = forziere3, su = .55, lungo = .95) { ogg.position.set(p.x, p.y + su, p.z); ogg.rotation.y = ry; marinai.forEach((a, i) => { const d = i ? -lungo : lungo; a.g.position.set(p.x + Math.sin(ry) * d, p.y + Math.abs(Math.sin(performance.now() / 110 + i)) * .05, p.z + Math.cos(ry) * d); a.g.rotation.y = ry; }); }
+function sposta2(p, ry, ogg = forziere3, su = .55, meta = .5) { const lungo = meta + .36; ogg.position.set(p.x, p.y + su, p.z); ogg.rotation.y = ry; marinai.forEach((a, i) => { a.reggi = { ogg, meta, verso: ry }; const d = i ? lungo : -lungo; a.g.position.set(p.x + Math.sin(ry) * d, p.y + Math.abs(Math.sin(performance.now() / 110 + i)) * .05, p.z + Math.cos(ry) * d); a.g.rotation.y = i ? ry + Math.PI : ry; }); }
 /* la chiave: dal molo alla mano, e poi ci resta (si tiene per l'anello, la punta in fuori) */
 const qCh = new THREE.Quaternion(), ANGOLO = 2.55;
 function postoChiave() { const m = manoE('arm-right', -1), g = eroe.g.rotation.y, d = V(Math.cos(ANGOLO), Math.sin(ANGOLO), 0).applyAxisAngle(V(0, 1, 0), g); qCh.setFromEuler(new THREE.Euler(0, 0, ANGOLO)).premultiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), g)); return m.addScaledVector(d, .3); }
 const tieniChiave = () => { inMano = 'chiave'; segui.fn = () => { chiave3.position.copy(postoChiave()); chiave3.quaternion.copy(qCh); }; };
 async function prendiChiave(ms) { inMano = 'chiave'; const a = chiave3.position.clone(), q0 = chiave3.quaternion.clone(); await muovi(ms, k => { const e = liscio(k), p = postoChiave(); chiave3.position.lerpVectors(a, p, e); chiave3.quaternion.slerpQuaternions(q0, qCh, e); }); }
 /* la cassa aperta verso di noi: un marinaio davanti e uno dietro, le monete si vedono */
-const porta2 = z => { sposta2(V(.4, .62, z), 0, forziere3, .55, 1.25); forziere3.rotation.y = -Math.PI / 2; }; /* il forziere guarda verso di noi, fra i due marinai */
-function porta(x) { sposta2(V(x, .8, -1.5), Math.PI / 2, cassa3, .3, 1.2); cassa3.rotation.y = 0; eroe.g.position.set(x - 2.5, .8, -1.3); }
+const MEZZO = (() => { forziere3.rotation.y = -Math.PI / 2; forziere3.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(forziere3); return (b.max.z - b.min.z) / 2; })();
+const porta2 = z => { sposta2(V(.4, .62, z), 0, forziere3, .42, MEZZO); forziere3.rotation.y = -Math.PI / 2; }; /* il forziere guarda verso di noi, fra i due marinai */
+function porta(x) { sposta2(V(x, .8, -1.5), Math.PI / 2, cassa3, .3, .62); cassa3.rotation.y = 0; eroe.g.position.set(x - 2.5, .8, -1.3); }
+/* la giungla (Valerio 27/12/2026: «il timone non può stare in città… vai nella giungla, una statua del timone»): lontana dalla città, si vede solo nella scena delle monete */
+const JX = 300, giungla = new THREE.Group(); giungla.position.set(JX, 0, 0); giungla.visible = false; citta.add(giungla);
+{ const prato = (rg, c, x, y, z) => { const m = pezzo(giungla, new THREE.CircleGeometry(rg, 40).rotateX(-Math.PI / 2), c, x, y, z); m.castShadow = false; m.receiveShadow = true; return m; };
+  prato(60, 0x3f7a34, -4, .78, -4); prato(3.2, 0x8a6a3e, -4.6, .795, -1.2);
+  let s = 7; const caso2 = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const metti = (g, x, y, z) => { g.position.set(x, y, z); giungla.add(g); return g; };
+  for (let i = 0; i < 46; i++) { const x = -16 + caso2() * 24, z = -4.2 - caso2() * 11; metti(bordo(cartone(mod(i % 2 ? 'palm-detailed-bend' : 'palm-detailed-straight', { alto: 2.6 + caso2() * 2.4, ry: caso2() * 6.3 })), .025), x, .8, z); }
+  const cesp = new THREE.IcosahedronGeometry(1, 0), verdi = [0x2f6b2c, 0x4a9a3a, 0x2a5c34, 0x63a844];
+  for (let i = 0; i < 260; i++) { const x = -17 + caso2() * 26, z = -13 + caso2() * 17; if (Math.abs(x + 4.6) < 3.4 && z > -3.1) continue; const g = .22 + caso2() * (z < -4 ? .9 : .35), m = pezzo(giungla, cesp, verdi[i % 4], x, .8 + g * .45, z); m.scale.set(g, g * .75, g); m.rotation.y = caso2() * 6; }
+  for (const [x, z, a] of [[-6.9, -2.9, .7], [-1.3, -2.6, .9], [-8.6, -.4, .5]]) metti(bordo(cartone(mod('rocks-a', { alto: a })), .025), x, .8, z);
+  /* la statua di pietra a forma di timone */
+  const st = new THREE.Group(), PI1 = 0xb9b6a8, PI2 = 0x8d8a7e, ruota = new THREE.Group();
+  pezzo(st, new THREE.CylinderGeometry(.55, .7, .3, 8), PI2, 0, .15, 0); pezzo(st, new THREE.CylinderGeometry(.24, .34, .8, 8), PI1, 0, .65, 0);
+  pezzo(ruota, new THREE.TorusGeometry(.72, .12, 8, 28), PI1); pezzo(ruota, new THREE.CylinderGeometry(.2, .2, .3, 14), PI2).rotation.x = Math.PI / 2;
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, q = new THREE.Group(); pezzo(q, new THREE.CylinderGeometry(.065, .065, .95, 8), PI1, 0, .46, 0); pezzo(q, new THREE.CylinderGeometry(.095, .075, .28, 8), PI2, 0, 1.03, 0); q.rotation.z = a; ruota.add(q); }
+  ruota.position.y = 2.02; st.add(ruota); for (const [x, y] of [[-.55, 2.5], [.42, 1.45], [.2, .35]]) pezzo(st, cesp, 0x4a9a3a, x, y, .12).scale.set(.13, .09, .1);
+  st.rotation.y = -.15; metti(bordo(cartone(st), .02), -2.85, .8, -2.1); }
 const SCENE = {
   /* il faro è spento e i pirati avanzano; tu hai capito il messaggio e il faro si accende */
   faro: async () => {
@@ -850,7 +878,14 @@ const SCENE = {
     const via = (async () => { await muovi(1500, k => { eroe.g.position.x = mescola(-6.9, -5.8, k); }); eroe.mossa('interact-right', 1.3); await dormi(350); fx('clic'); await muovi(420, k => { const e = k * k; barile3.rotation.z = -1.571 * e; barile3.position.set(-4.6 + .5 * e, .8 + .36 * e, -1.2); }); eroe.mossa('idle'); await muovi(1700, k => { const e = arriva(k); barile3.position.x = -4.1 + 3 * e; barile3.children[0].rotation.y = -3 * e / .36; }); })();
     await insieme(narra('m-1'), via, ripresa(4200, [[-4.7, 3.7, 4.2], [-4.8, 1.2, -1.2]], [[-4.5, 3.5, 3.4], [-4.7, 1.2, -1.2]]));
     const c0 = ccam.position.clone(), m0 = mira.clone(), p0 = mappa3.position.clone();
-    await insieme(narra('m-2'), (async () => { eroe.mossa('pick-up', 1); await dormi(450); fx('clic'); await muovi(1200, k => arrotola(liscio(k))); eroe.mossa('idle'); inMano = 'mappa'; await muovi(900, k => { const e = liscio(k); mappa3.userData.m.rotation.z = e * Math.PI / 2; eroe.g.rotation.y = mescola(Math.PI / 2, 0, e); mappa3.position.lerpVectors(p0, V(-5.8, 1.12, -.74), e); mappa3.rotation.x = mescola(-Math.PI / 2, -.42, e); mappa3.scale.setScalar(mescola(1.15, .8, e)); }); })(), ripresa(2400, [c0, m0], [[-5.5, 2.5, 2.3], [-5.6, 1.4, -1]]));
+    await insieme(narra('m-2'), (async () => {
+      const x0 = eroe.g.position.x;
+      inMano = 'mappa'; rotK = 0; eroe.mossa('walk'); await muovi(500, k => { eroe.g.position.x = mescola(x0, -5.62, k); china = .95 * liscio(k); });
+      eroe.mossa('idle'); await dormi(200); fx('clic');
+      await muovi(1500, k => { const e = liscio(k); rotK = e; arrotola(e); eroe.g.position.x = mescola(-5.62, -4.98, e); });
+      const a0 = eroe.g.position.x;
+      await muovi(1000, k => { const e = liscio(k); china = .95 * (1 - e); eroe.g.rotation.y = mescola(Math.PI / 2, 0, e); eroe.g.position.x = mescola(a0, -5.2, e); mappa3.userData.m.rotation.z = e * Math.PI / 2; mappa3.position.lerpVectors(p0, V(-5.2, 1.22, -.82), e); mappa3.rotation.x = mescola(-Math.PI / 2, -.42, e); mappa3.scale.setScalar(mescola(1.15, .8, e)); });
+    })(), ripresa(2400, [c0, m0], [[-5.5, 2.5, 2.3], [-5.6, 1.4, -1]]));
     await stacco(() => { faseE = 'mappa-persi'; dida(''); mettiNave(P1, 0, 26, 1.2); mettiNave(P2, 9, 31, -2); guardo.a = -.8; guardo.gira = 0; ccam.position.set(3, 17, 60); mira.set(4, -1, 31); });
     const giri = rotta(P1, [[0, 26], [5, 23], [8.5, 26], [4.5, 29.4], [.4, 27], [3, 23.4], [9, 21.4], [15, 24]], 6200, dritto), giri2 = rotta(P2, [[9, 31], [4, 34.5], [-1.5, 33], [-1.5, 36.5], [4, 37.5], [8, 34], [13, 33.5]], 6200, dritto);
     await insieme(giri, giri2, narra('m-3'), ripresa(6200, [[3, 17, 60], [4, -1, 31]], [[1, 18.5, 63], [5, -1, 31]]));
@@ -866,14 +901,14 @@ const SCENE = {
   },
   /* la cassa vicino al timone è piena di monete rubate */
   monete: async () => {
-    await insieme(narra('k-1'), (async () => { await muovi(1500, k => { eroe.g.position.x = mescola(-7.4, -6.15, k); }); eroe.mossa('idle'); })(), ripresa(2600, [[-4.3, 3, 4.4], [-4.6, 1.5, -1.5]], [[-4.4, 3.2, 3.6], [-4.7, 1.4, -1.5]]));
-    await insieme(narra('k-2'), (async () => { eroe.mossa('interact-right', 1.2); await dormi(400); fx('clic'); await muovi(700, k => { coperchio.rotation.x = -1.9 * arriva(k); oroLuce.material.opacity = .8 * k; }); eroe.mossa('idle'); })(), ripresa(2800, [[-4.4, 3.2, 3.6], [-4.7, 1.4, -1.5]], [[-4.8, 3.7, 2.6], [-4.9, 1.4, -1.5]]));
-    await stacco(() => { faseE = 'monete-tornano'; dida(''); oroLuce.material.opacity = .55; timone3.visible = false; coperchio.rotation.x = -4.45; mucchio.position.y = .3; suTerra(); porta(-4.7); eroe.mossa('walk', 1.1, 0); ccam.position.set(-4, 4.3, 5.2); mira.set(-4.2, 1.5, -1.6); });
+    await insieme(narra('k-1'), (async () => { await muovi(1500, k => { eroe.g.position.x = JX + mescola(-7.4, -6.15, k); }); eroe.mossa('idle'); })(), ripresa(2600, [[JX - 4.3, 3, 4.4], [JX - 4.6, 1.5, -1.5]], [[JX - 4.4, 3.2, 3.6], [JX - 4.7, 1.4, -1.5]]));
+    await insieme(narra('k-2'), (async () => { eroe.mossa('interact-right', 1.2); await dormi(400); fx('clic'); await muovi(700, k => { coperchio.rotation.x = -1.9 * arriva(k); oroLuce.material.opacity = .8 * k; }); eroe.mossa('idle'); })(), ripresa(2800, [[JX - 4.4, 3.2, 3.6], [JX - 4.7, 1.4, -1.5]], [[JX - 4.8, 3.7, 2.6], [JX - 4.9, 1.4, -1.5]]));
+    await stacco(() => { faseE = 'monete-tornano'; dida(''); oroLuce.material.opacity = .55; giungla.visible = false; coperchio.rotation.x = -4.45; mucchio.position.y = .3; suTerra(); porta(-4.7); eroe.mossa('walk', 1.1, 0); ccam.position.set(-4, 4.3, 5.2); mira.set(-4.2, 1.5, -1.6); });
     await insieme(narra('k-3'), muovi(4200, k => porta(mescola(-4.7, -.9, k))), ripresa(4200, [[-4, 4.3, 5.2], [-4.2, 1.5, -1.6]], [[-1.6, 4.1, 5], [-1.5, 1.5, -1.7]]));
   },
   /* il tesoro parte sulla barca con la vela rossa, i pirati tornano a mani vuote */
   vela: async () => {
-    const carica2 = (async () => { await muovi(2100, k => { porta2(mescola(.9, 4.7, k)); }); const a = forziere3.position.clone(), b = V(-.05, .5, 8.9); await muovi(700, k => { forziere3.position.lerpVectors(a, b, k); forziere3.position.y += Math.sin(k * Math.PI) * 1.2; forziere3.rotation.y = -Math.PI / 2 * (1 - k); }); fx('clic'); marinai.forEach(m => m.mossa('idle')); VELIERO.dondola.attach(forziere3); })();
+    const carica2 = (async () => { await muovi(2100, k => { porta2(mescola(.9, 4.7, k)); }); const a = forziere3.position.clone(), b = V(-.05, .5, 8.9); lascia(); await muovi(700, k => { forziere3.position.lerpVectors(a, b, k); forziere3.position.y += Math.sin(k * Math.PI) * 1.2; forziere3.rotation.y = -Math.PI / 2 * (1 - k); }); fx('clic'); lascia(); marinai.forEach(m => m.mossa('idle')); VELIERO.dondola.attach(forziere3); })();
     await insieme(narra('v-1'), carica2, ripresa(3300, [[-7.6, 3.7, 8.8], [.3, 1.2, 4.6]], [[-7.6, 3.9, 11.6], [.2, 1.2, 7]]));
     await stacco(() => { faseE = 'vela-parte'; dida(''); ccam.position.set(-7, 3.6, 17.5); mira.set(.4, 1.9, 9); });
     await insieme(narra('v-2'), (async () => { await dormi(300); await muovi(1100, k => { vela3.scale.z = mescola(.06, 1, 1 - 2 ** (-7 * k) * Math.cos(k * 9)); }); await rotta(VELIERO, [[1.2, 8.9], [-3, 9.4], [-7, 12.4], [-10, 17], [-13, 24]], 4100, k => k * k * (1.5 - .5 * k)); })(), (async () => { await ripresa(1500, [[-7, 3.6, 17.5], [.4, 1.9, 9]], [[-5, 4, 21.5], [0, 1.4, 9.4]]); const c = ccam.position.clone(), m = mira.clone(), b = V(); await muovi(3900, k => { const e = liscio(Math.min(1, k * 1.6)); ccam.position.lerpVectors(c, V(0, 5.4, 30), liscio(k)); b.copy(VELIERO.g.position).setY(1); mira.copy(m).lerp(b, e * .8); }); })());
@@ -885,8 +920,15 @@ const SCENE = {
 };
 /* il ghiaccio sale sulla nave: colori verso l'azzurro */
 const tinteN = []; for (const n of [P1, P2]) n.dondola.traverse(m => { if (m.isMesh && m.material.isMeshToonMaterial) { m.material = m.material.clone(); tinteN.push([m.material, m.material.color.clone(), m.material.emissive.clone()]); } }); function gelo(n, k) { for (const [m, c, e] of tinteN) { m.color.copy(c).lerp(new THREE.Color(0xbfeaff), k * .6); m.emissive.copy(e).lerp(new THREE.Color(0x3a7fa8), k); } }
+/* Valerio 27/12/2026: «i marinai… non stanno toccando il forziere»: si guardano in faccia, con le mani sui due lati */
+function reggiForziere(a, i) { const { ogg, meta, verso } = a.reggi; a.g.updateMatrixWorld(true);
+  const lato = V(Math.cos(verso), 0, -Math.sin(verso)), lungo = V(Math.sin(verso), 0, Math.cos(verso)).multiplyScalar(i ? meta : -meta);
+  const pt = [-.2, .2].map(k => ogg.position.clone().add(lungo).addScaledVector(lato, k).setY(ogg.position.y + .2)), sp = a.osso('arm-right').getWorldPosition(V()); pt.sort((p, q) => p.distanceTo(sp) - q.distanceTo(sp));
+  ['arm-right', 'arm-left'].forEach((n, j) => { const br = a.osso(n), s = j ? 1 : -1, d = br.parent.worldToLocal(pt[j].clone()).sub(br.position); br.quaternion.setFromUnitVectors(V(s, 0, 0), d.clone().normalize()); br.scale.x = d.length() / .27; });
+  a.g.updateMatrixWorld(true); }
+const lascia = () => marinai.forEach(a => { a.reggi = null; for (const n of ['arm-right', 'arm-left']) a.osso(n).scale.x = 1; });
 const mani = [0, 0]; let copre = 0; const PONTE = V(0, 0, 0);
-marinai.forEach((a, i) => { a.dopo = () => { if (!mani[i]) return; for (const [n, s] of [['arm-right', -1], ['arm-left', 1]]) a.osso(n).quaternion.setFromUnitVectors(V(s, 0, 0), V(s * .25, 1, .3).normalize()); }; });
+marinai.forEach((a, i) => { a.dopo = () => { if (a.reggi) { reggiForziere(a, i); return; } if (!mani[i]) return; for (const [n, s] of [['arm-right', -1], ['arm-left', 1]]) a.osso(n).quaternion.setFromUnitVectors(V(s, 0, 0), V(s * .25, 1, .3).normalize()); }; });
 capo.dopo = () => { if (copre > .02) { capo.osso('arm-right').quaternion.slerp(new THREE.Quaternion().setFromUnitVectors(V(-1, 0, 0), V(-.85, .6, .3).normalize()), copre); capo.osso('arm-left').quaternion.slerp(new THREE.Quaternion().setFromUnitVectors(V(1, 0, 0), V(.85, .6, .3).normalize()), copre); capo.osso('head').rotation.x += -.05 * copre; capo.osso('head').rotation.y = .35 * copre; } };
 /* dove si sta in piedi sul ponte: si cerca il legno sotto i piedi */
 { P1.g.visible = true; P1.g.updateMatrixWorld(true); const r = new THREE.Raycaster(), h = []; for (const z of [2.6, 2.2, 1.8, 1.4, 1]) { r.set(P1.dondola.localToWorld(V(.62, 1.9, z)), V(0, -1, 0)); const c = r.intersectObject(P1.m, true).filter(x => x.object.material.isMeshToonMaterial)[0]; if (c) h.push([z, +P1.dondola.worldToLocal(c.point.clone()).y.toFixed(2)]); } window.__ponte = h; const b = h.find(x => x[0] === 1.4) ?? h[0] ?? [2, 1]; PONTE.set(.62, b[1], b[0]); P1.g.visible = false; }

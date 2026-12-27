@@ -654,6 +654,16 @@ const MESSAGGI = [
   { img: 'nostra', chi: 'c-4', mio: true, parti: ['Portate il ', 'forziere', ' sulla ', 'barca', ' con la ', 'vela', ' rossa.'], voce: 'n8v', dopo: 'nasc-3', vera: 'mandato', tab: ['vela', 'cassa', 'forziere', 'mappa', 'barca', 'corda'], scena: 'vela' },
 ];
 let foglio, chiEl, testoEl, tab, pronti = false, buchi = [];
+/* FRECCIA «tocca adesso» (Valerio 27/12/2026: «clicca e non succede niente… fai capire che adesso è il momento»): c'e' solo quando i segni rispondono al tocco */
+{ const st = document.createElement('style'); st.textContent = '#ui .adesso{position:absolute;left:730px;width:140px;pointer-events:none;z-index:25;animation:adesso .55s ease-in-out infinite alternate}@keyframes adesso{to{transform:translateY(34px)}}'; document.head.append(st); }
+let freccia = null;
+setInterval(() => {
+  const mostra = pronti && faseE !== 'dimostra' && tab && tab.isConnected && !tab.classList.contains('giu') && tab.firstElementChild;
+  if (!mostra) { if (freccia) freccia.remove(); freccia = null; return; }
+  if (freccia && freccia.isConnected) return;
+  freccia = el('adesso', '', '<svg viewBox="0 0 140 180" width="140" height="180"><path d="M46 8h48v86h38L70 170 8 94h38z" fill="#ffc41a" stroke="#1c1420" stroke-width="10" stroke-linejoin="round"/></svg>');
+  const k = ui.getBoundingClientRect().width / 1600; freccia.style.top = (tab.getBoundingClientRect().top - ui.getBoundingClientRect().top) / k - 222 + 'px';
+}, 100);
 function testata(img, scritta, no) { chiEl.className = 'chi' + (no ? ' no' : ''); chiEl.innerHTML = (img ? `<img src="${FOTO[img]}">` : '') + `<span>${scritta}</span>`; }
 const consegna = () => testata(msg.m.img, T[msg.m.dopo]); /* al turno del bambino resta scritto che cosa toccare */
 const centro = e => { const r = e.getBoundingClientRect(), z = q.getBoundingClientRect(), k = z.width / 1600; return [(r.left + r.width / 2 - z.left) / k, (r.top + r.height / 2 - z.top) / k]; };
@@ -670,8 +680,9 @@ async function percorso(da) {
   for (liv = da; liv < NUM_LIV; liv++) {
     localStorage.setItem('spia-liv', liv); aggiornaTappe();
     if (liv === 0) { await messaggio(ESEMPIO_M, true); await conseguenza('faro'); await tornaInStanza(); }
-    if (liv === 3 || liv === 6) await intruso(liv === 3 ? 0 : 1);
+
     if (liv === 4) await arrivaInverno();
+    if (liv === 3 || liv === 6) await intruso(liv === 3 ? 0 : 1);
     await messaggio(MESSAGGI[liv]); await conseguenza(MESSAGGI[liv].scena);
     localStorage.setItem('spia-liv', (liv + 1) % NUM_LIV);
     if (liv < NUM_LIV - 1) await tornaInStanza();
@@ -887,7 +898,9 @@ async function finale() {
   const alba = muovi(5200, k => { const e = liscio(k); cieloAlba.material.opacity = e; emi.color.lerpColors(c0[0], c1[0], e); luna.color.lerpColors(c0[1], c1[1], e); citta.fog.color.lerpColors(c0[2], c1[2], e); acqua.material.color.lerpColors(c0[3], c1[3], e); emi.intensity = mescola(1.75, 2.2, e); luna.intensity = mescola(1.75, 2.3, e); guardo.luce = 1 - e; lampioni.material.opacity = 1 - e; for (const r of riflessi) r.material.opacity = .55 * (1 - e * .8); });
   await insieme(alba, narra('fine'), ripresa(6200, [[2.2, 2.2, 10.6], [.1, 1.7, 5.6]], [[4.5, 7.5, 33], [-1.5, 4.4, -2]])); faseE = 'finita';
   /* gioco finito: ej.js consegna il badge e poi parte il video di Einstein */
-  bStop.style.display = 'none'; dida(''); localStorage.setItem('spia-liv', 0); localStorage.setItem('spia-finita', '1'); bot('grande luce', 'top:850px', 'CASA', () => { location.href = HOME_URL; });
+  /* Valerio 27/12/2026: «quando finisci il gioco non deve uscire nessun pulsante, solo il badge e il video»; la casetta torna a video finito, per uscire */
+  bMuto.style.display = 'none'; document.head.insertAdjacentHTML('beforeend', '<style>#ej-home,.ej-casa:not(.ora),#ej-video .torna{display:none!important}</style>');
+  bStop.style.display = 'none'; dida(''); localStorage.setItem('spia-liv', 0); localStorage.setItem('spia-finita', '1');
 }
 window.PREMIAZIONE = (badge, base) => {
   const v = el('velo', 'z-index:20'); el('foglio', '', '', v);

@@ -7,7 +7,7 @@
  "Tu sei uno studente di Einstein Coding, esperto di crittografia. Salva la città!": "spia-i-studente.mp3",
  "Corri nella tua stanzina segreta!": "spia-i-porta.mp3",
  "Le navi nemiche vogliono attaccare il porto. Tu sei la spia: scopri le parole nascoste!": "spia-p-inizio.mp3",
- "Questa è la crittografia: si nascondono le parole dentro i segni, così gli altri non capiscono.": "spia-g-0.mp3",
+ "Questa è la crittografia. I pirati, per non farsi scoprire, nascondono una parola del messaggio dietro un segno. Così nessuno capisce cosa vogliono fare.": "spia-g-0.mp3",
  "Qui c'è un segno. Questo messaggio è crittografato!": "spia-g-1.mp3",
  "Solo uno studente di Einstein Coding è in grado di decriptare questo messaggio.": "spia-g-4.mp3",
  "Ora cerco lo stesso segno qui sotto. Eccolo! Vicino c'è il disegno del faro.": "spia-g-2.mp3",
